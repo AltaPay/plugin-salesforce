@@ -138,7 +138,7 @@ exports.afterPOST = function (basket, paymentInstrument) {
 
         // Apple Pay is started by the JS handler in the browser, so its method has no
         // server-side onInitiatePayment URL.
-        var isApplePay = marketPayDataHelper.isApplePayMethod(paymentMethodId);
+        const isApplePay = marketPayDataHelper.isApplePayMethod(paymentMethodId);
 
         if (!marketPayDataObj || !marketPaySessionId || !marketPayPaymentMethods || (!onInitiatePaymentURL && !isApplePay)) {
             Logger.error('MarketPay: No active payment session found for user ' + basket.customer.ID);

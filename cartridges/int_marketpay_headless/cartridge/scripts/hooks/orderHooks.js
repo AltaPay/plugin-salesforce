@@ -147,18 +147,18 @@ exports.modifyPOSTResponse = function (order, orderResponse) {
     try {
         const marketPayDataHelper = require('*/cartridge/scripts/helpers/marketPayDataHelper');
         const Transaction = require('dw/system/Transaction');
-        var CustomObjectMgr = require('dw/object/CustomObjectMgr');
+        const CustomObjectMgr = require('dw/object/CustomObjectMgr');
 
         if (order.custom.marketPayError) {
             return;
         }
 
-        var paymentInstrument = marketPayDataHelper.getLatestPaymentInstrumentFromOrder(order);
+        const paymentInstrument = marketPayDataHelper.getLatestPaymentInstrumentFromOrder(order);
         if (!paymentInstrument || !marketPayDataHelper.isMarketPayProcessor(paymentInstrument.paymentMethod)) {
             return;
         }
 
-        var marketPayDataObj = CustomObjectMgr.getCustomObject('MarketPayData', order.customer.ID);
+        const marketPayDataObj = CustomObjectMgr.getCustomObject('MarketPayData', order.customer.ID);
         if (!marketPayDataObj) {
             return;
         }
@@ -167,7 +167,7 @@ exports.modifyPOSTResponse = function (order, orderResponse) {
             return;
         }
 
-        var marketPayMethodId = paymentInstrument.custom.marketPayPaymentMethodID;
+        const marketPayMethodId = paymentInstrument.custom.marketPayPaymentMethodID;
 
         orderResponse.c_marketPayWallet = {
             token: marketPayDataObj.custom.token,
