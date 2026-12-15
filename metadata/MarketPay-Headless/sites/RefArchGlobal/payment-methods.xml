@@ -79,5 +79,10 @@
         <processor-id>MARKETPAY</processor-id>
     </payment-method>
 
+    <payment-method method-id="MARKETPAY_APPLEPAY">
+        <name xml:lang="x-default">Apple Pay</name>
+        <enabled-flag>true</enabled-flag>
+        <processor-id>MARKETPAY</processor-id>
+    </payment-method>
 
 </payment-settings>

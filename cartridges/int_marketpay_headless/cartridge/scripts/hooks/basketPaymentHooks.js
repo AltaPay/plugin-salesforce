@@ -24,6 +24,7 @@ exports.modifyGETResponse_v2 = function (basket, paymentMethodResultResponse) {
         'MARKETPAY_TRUSTLY',
         'MARKETPAY_PRZELEWY24',
         'MARKETPAY_PAYPAL',
+        'MARKETPAY_APPLEPAY',
     ];
 
     try {
@@ -135,7 +136,11 @@ exports.afterPOST = function (basket, paymentInstrument) {
             marketPayPaymentMethods
         );
 
-        if (!marketPayDataObj || !marketPaySessionId || !marketPayPaymentMethods || !onInitiatePaymentURL) {
+        // Apple Pay is started by the JS handler in the browser, so its method has no
+        // server-side onInitiatePayment URL.
+        const isApplePay = marketPayDataHelper.isApplePayMethod(paymentMethodId);
+
+        if (!marketPayDataObj || !marketPaySessionId || !marketPayPaymentMethods || (!onInitiatePaymentURL && !isApplePay)) {
             Logger.error('MarketPay: No active payment session found for user ' + basket.customer.ID);
             return new dw.system.Status(dw.system.Status.ERROR, 'No active MarketPay payment session found');
         }

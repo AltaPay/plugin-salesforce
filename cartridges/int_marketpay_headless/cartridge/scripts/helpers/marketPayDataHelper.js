@@ -264,7 +264,7 @@ function getSessionDataModel() {
             transactionInfo: {
                 ecomPlatform: "Salesforce",
                 ecomPluginName: "int_marketpay_headless",
-                ecomPluginVersion: "3.0.1"
+                ecomPluginVersion: "3.1.0"
             }
         },
         callbacks: {
@@ -327,6 +327,32 @@ function getOnInitiatePaymentURL(selectedPaymentMethod, marketPayPaymentMethods)
     }
 
     return null;
+}
+
+/**
+ * Finds a Checkout API payment method by id in the payment-methods JSON stored on MarketPayData.
+ *
+ * @param {string} marketPayPaymentMethods - JSON string of the Checkout API payment methods
+ * @param {string} methodId - Checkout API payment method id
+ * @returns {Object|null} the method object, or null if not found
+ */
+function getMarketPayMethodById(marketPayPaymentMethods, methodId) {
+    const parsed = JSON.parse(marketPayPaymentMethods || '{}');
+    const matches = (parsed.methods || []).filter(function (method) {
+        return method.id === methodId;
+    });
+
+    return matches[0] || null;
+}
+
+/**
+ * Whether the SFCC payment method is Apple Pay.
+ *
+ * @param {string} paymentMethodId - SFCC payment method id of the payment instrument
+ * @returns {boolean}
+ */
+function isApplePayMethod(paymentMethodId) {
+    return paymentMethodId === 'MARKETPAY_APPLEPAY';
 }
 
 function isAutoCapture(paymentMethodID) {
@@ -460,6 +486,8 @@ module.exports = {
     getFormattedDataForMarketPaySession: getFormattedDataForMarketPaySession,
     getDataForUpdateSession: getDataForUpdateSession,
     getOnInitiatePaymentURL: getOnInitiatePaymentURL,
+    getMarketPayMethodById: getMarketPayMethodById,
+    isApplePayMethod: isApplePayMethod,
     getBasicAuthHeader: getBasicAuthHeader,
     getTerminalMapping: getTerminalMapping,
     getMarketPayDataForTerminalName: getMarketPayDataForTerminalName,
