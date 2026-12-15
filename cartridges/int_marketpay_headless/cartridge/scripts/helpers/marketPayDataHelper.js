@@ -329,6 +329,36 @@ function getOnInitiatePaymentURL(selectedPaymentMethod, marketPayPaymentMethods)
     return null;
 }
 
+/**
+ * Finds a Checkout API payment method by id in the payment-methods JSON stored on MarketPayData.
+ *
+ * @param {string} marketPayPaymentMethods - JSON string of the Checkout API payment methods
+ * @param {string} methodId - Checkout API payment method id
+ * @returns {Object|null} the method object, or null if not found
+ */
+function getMarketPayMethodById(marketPayPaymentMethods, methodId) {
+    var parsed = marketPayPaymentMethods ? JSON.parse(marketPayPaymentMethods) : null;
+    var methods = (parsed && parsed.methods) || [];
+
+    for (var i = 0; i < methods.length; i++) {
+        if (methods[i].id === methodId) {
+            return methods[i];
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Whether the SFCC payment method is Apple Pay.
+ *
+ * @param {string} paymentMethodId - SFCC payment method id of the payment instrument
+ * @returns {boolean}
+ */
+function isApplePayMethod(paymentMethodId) {
+    return paymentMethodId === 'MARKETPAY_APPLEPAY';
+}
+
 function isAutoCapture(paymentMethodID) {
     var marketPayTerminalsRaw = Site.getCurrent().getCustomPreferenceValue('marketPayTerminals');
     if (!marketPayTerminalsRaw) {
@@ -460,6 +490,8 @@ module.exports = {
     getFormattedDataForMarketPaySession: getFormattedDataForMarketPaySession,
     getDataForUpdateSession: getDataForUpdateSession,
     getOnInitiatePaymentURL: getOnInitiatePaymentURL,
+    getMarketPayMethodById: getMarketPayMethodById,
+    isApplePayMethod: isApplePayMethod,
     getBasicAuthHeader: getBasicAuthHeader,
     getTerminalMapping: getTerminalMapping,
     getMarketPayDataForTerminalName: getMarketPayDataForTerminalName,
