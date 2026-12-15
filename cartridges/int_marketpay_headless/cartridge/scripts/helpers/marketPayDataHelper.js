@@ -264,7 +264,7 @@ function getSessionDataModel() {
             transactionInfo: {
                 ecomPlatform: "Salesforce",
                 ecomPluginName: "int_marketpay_headless",
-                ecomPluginVersion: "3.0.1"
+                ecomPluginVersion: "3.1.0"
             }
         },
         callbacks: {
