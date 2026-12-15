@@ -24,6 +24,7 @@ exports.modifyGETResponse_v2 = function (basket, paymentMethodResultResponse) {
         'MARKETPAY_TRUSTLY',
         'MARKETPAY_PRZELEWY24',
         'MARKETPAY_PAYPAL',
+        'MARKETPAY_APPLEPAY',
     ];
 
     try {
