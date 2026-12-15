@@ -140,8 +140,8 @@ exports.afterPOST = function (order) {
 };
 
 /**
- * Apple Pay only: adds the session data the browser needs to start the payment to the
- * create-order response as `c_marketPayWallet`.
+ * Apple Pay only: adds the session data the browser needs to start the payment to the Apple Pay
+ * payment instrument of the create-order response, as `c_marketPayWallet` (not stored).
  */
 exports.modifyPOSTResponse = function (order, orderResponse) {
     try {
@@ -169,7 +169,16 @@ exports.modifyPOSTResponse = function (order, orderResponse) {
 
         const marketPayMethodId = paymentInstrument.custom.marketPayPaymentMethodID;
 
-        orderResponse.c_marketPayWallet = {
+        const responseInstrument = orderResponse.paymentInstruments.toArray().filter(function (instrument) {
+            return instrument.paymentMethodId === paymentInstrument.paymentMethod;
+        })[0];
+
+        if (!responseInstrument) {
+            Logger.error('MarketPay: Apple Pay payment instrument not found in the order response');
+            return;
+        }
+
+        responseInstrument.c_marketPayWallet = {
             token: marketPayDataObj.custom.token,
             sessionId: marketPayDataObj.custom.sessionID,
             method: marketPayDataHelper.getMarketPayMethodById(
