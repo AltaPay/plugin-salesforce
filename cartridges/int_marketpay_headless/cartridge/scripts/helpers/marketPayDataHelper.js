@@ -337,16 +337,12 @@ function getOnInitiatePaymentURL(selectedPaymentMethod, marketPayPaymentMethods)
  * @returns {Object|null} the method object, or null if not found
  */
 function getMarketPayMethodById(marketPayPaymentMethods, methodId) {
-    const parsed = marketPayPaymentMethods ? JSON.parse(marketPayPaymentMethods) : null;
-    const methods = (parsed && parsed.methods) || [];
+    const parsed = JSON.parse(marketPayPaymentMethods || '{}');
+    const matches = (parsed.methods || []).filter(function (method) {
+        return method.id === methodId;
+    });
 
-    for (let i = 0; i < methods.length; i++) {
-        if (methods[i].id === methodId) {
-            return methods[i];
-        }
-    }
-
-    return null;
+    return matches[0] || null;
 }
 
 /**
