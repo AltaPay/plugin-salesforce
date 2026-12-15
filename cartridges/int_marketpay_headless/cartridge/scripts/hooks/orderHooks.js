@@ -99,6 +99,15 @@ exports.afterPOST = function (order) {
 
         marketPayService.updateSession(marketPayToken, marketPaySessionId, data);
 
+        // Apple Pay starts in the browser, so skip createPayment (modifyPOSTResponse sends the session).
+        if (marketPayDataHelper.isApplePayMethod(paymentInstrument.paymentMethod)) {
+            Transaction.wrap(function () {
+                order.custom.marketPayError = false;
+                order.custom.marketPayUserLocale = marketPayDataHelper.getCurrentLocale();
+            });
+            return;
+        }
+
         var onInitiatePaymentURL = marketPayDataHelper.getOnInitiatePaymentURL(
             paymentInstrument.custom.marketPayPaymentMethodID,
             marketPayDataObj.custom.paymentMethods);
@@ -127,5 +136,57 @@ exports.afterPOST = function (order) {
             order.custom.marketPayError = true;
             order.custom.marketPayErrorMessage = e.message;
         });
+    }
+};
+
+/**
+ * Apple Pay only: adds the session data the browser needs to start the payment to the
+ * create-order response as `c_marketPayWallet`.
+ */
+exports.modifyPOSTResponse = function (order, orderResponse) {
+    try {
+        const marketPayDataHelper = require('*/cartridge/scripts/helpers/marketPayDataHelper');
+        const Transaction = require('dw/system/Transaction');
+        var CustomObjectMgr = require('dw/object/CustomObjectMgr');
+
+        if (order.custom.marketPayError) {
+            return;
+        }
+
+        var paymentInstrument = marketPayDataHelper.getLatestPaymentInstrumentFromOrder(order);
+        if (!paymentInstrument || !marketPayDataHelper.isMarketPayProcessor(paymentInstrument.paymentMethod)) {
+            return;
+        }
+
+        var marketPayDataObj = CustomObjectMgr.getCustomObject('MarketPayData', order.customer.ID);
+        if (!marketPayDataObj) {
+            return;
+        }
+
+        if (!marketPayDataHelper.isApplePayMethod(paymentInstrument.paymentMethod)) {
+            return;
+        }
+
+        var marketPayMethodId = paymentInstrument.custom.marketPayPaymentMethodID;
+
+        orderResponse.c_marketPayWallet = {
+            token: marketPayDataObj.custom.token,
+            sessionId: marketPayDataObj.custom.sessionID,
+            method: marketPayDataHelper.getMarketPayMethodById(
+                marketPayDataObj.custom.paymentMethods,
+                marketPayMethodId
+            )
+        };
+
+        // Best-effort clean-up: this hook may have no transaction, and the response is already built.
+        try {
+            Transaction.wrap(function () {
+                CustomObjectMgr.remove(marketPayDataObj);
+            });
+        } catch (removeError) {
+            Logger.warn('MarketPay: Could not remove MarketPayData after Apple Pay order: ' + removeError.message);
+        }
+    } catch (e) {
+        Logger.error('MarketPay: Error adding Apple Pay session data to order response: ' + e.message);
     }
 };
