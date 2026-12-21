@@ -24,6 +24,7 @@ exports.modifyGETResponse_v2 = function (basket, paymentMethodResultResponse) {
         'MARKETPAY_TRUSTLY',
         'MARKETPAY_PRZELEWY24',
         'MARKETPAY_PAYPAL',
+        'MARKETPAY_APPLEPAY',
     ];
 
     try {
@@ -69,9 +70,28 @@ exports.modifyGETResponse_v2 = function (basket, paymentMethodResultResponse) {
             if (terminalMapping !== null) {
                 var paymentMethod = marketPayDataHelper.getMarketPayDataForTerminalName(marketPayPaymentMethods, terminalMapping.name);
                 if (paymentMethod) {
-                    method.c_marketPay = {
+                    const marketPayData = {
                         paymentMethod: paymentMethod
+                    };
+                    // Apple Pay starts in the browser, so it needs the session before the order exists
+                    if (marketPayDataHelper.isApplePayMethod(method.id)) {
+                        marketPayData.token = marketPayDataObj.custom.token;
+                        marketPayData.sessionId = marketPayDataObj.custom.sessionID;
+                        const fullMethod = marketPayDataHelper.getMarketPayMethodById(marketPayDataObj.custom.paymentMethods, paymentMethod.id);
+                        const handlerData = fullMethod && fullMethod.jsMethodHandler ? fullMethod.jsMethodHandler.data : null;
+                        if (handlerData) {
+                            marketPayData.paymentMethod.jsMethodHandler = {
+                                identifier: fullMethod.jsMethodHandler.identifier,
+                                data: {
+                                    merchantIdentifier: handlerData.merchantIdentifier,
+                                    operatingCountry: handlerData.operatingCountry,
+                                    supportedNetworks: handlerData.supportedNetworks,
+                                    onInitiatePaymentUrl: handlerData.onInitiatePaymentUrl
+                                }
+                            };
+                        }
                     }
+                    method.c_marketPay = marketPayData;
                     return true;
                 }
             }
@@ -135,7 +155,11 @@ exports.afterPOST = function (basket, paymentInstrument) {
             marketPayPaymentMethods
         );
 
-        if (!marketPayDataObj || !marketPaySessionId || !marketPayPaymentMethods || !onInitiatePaymentURL) {
+        // Apple Pay is started by the JS handler in the browser, so its method has no
+        // server-side onInitiatePayment URL.
+        const isApplePay = marketPayDataHelper.isApplePayMethod(paymentMethodId);
+
+        if (!marketPayDataObj || !marketPaySessionId || !marketPayPaymentMethods || (!onInitiatePaymentURL && !isApplePay)) {
             Logger.error('MarketPay: No active payment session found for user ' + basket.customer.ID);
             return new dw.system.Status(dw.system.Status.ERROR, 'No active MarketPay payment session found');
         }
