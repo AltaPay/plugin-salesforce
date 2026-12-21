@@ -300,14 +300,13 @@ function getDataForUpdateSession(order, isAutoCapture) {
     var orderData = getSessionDataModel();
     var latestPI = getLatestPaymentInstrumentFromOrder(order);
     populateOrderData(orderData, order.getOrderNo(), order.getTotalGrossPrice().getValue(), order.currencyCode);
-    populateOrderlineItems(orderData, order.getProductLineItems());
-    populateShippingPrice(orderData, order.defaultShipment, order.getShippingTotalGrossPrice().getValue());
-    populateRoundingDiff(orderData, order.getTotalGrossPrice().getValue());
     populateCustomerAndAddresses(orderData, order.getCustomer(), order.getCustomerEmail(), order.getBillingAddress(), order.getDefaultShipment());
     populateConfiguration(orderData, isAutoCapture)
     populateTransactionInfo(orderData, order.orderToken, latestPI.custom.marketPayPlatform.value);
     populateCallbacks(orderData, order);
     orderData.isNativeFlow = isNativeFlow(order);
+    // Removing the order lines keeps the payload small for large baskets. They were sent when the session was created.
+    delete orderData.order.orderLines;
 
     return orderData;
 }
