@@ -171,6 +171,12 @@ function populateRoundingDiff(marketPayOrderData, totalAmount) {
     }
 }
 
+function getOrderLinesHash(orderLines) {
+    const MessageDigest = require('dw/crypto/MessageDigest');
+    const digest = new MessageDigest(MessageDigest.DIGEST_SHA_256);
+    return Encoding.toHex(digest.digestBytes(new Bytes(JSON.stringify(orderLines))));
+}
+
 function populateCustomerAndAddresses(marketPayOrderData, customer, customerEmail, billingAddress, defaultShipment) {
     var shippingAddress = defaultShipment ? defaultShipment.getShippingAddress() : null;
     if (!billingAddress) {
@@ -296,17 +302,22 @@ function getFormattedDataForMarketPaySession(basket) {
     return orderData;
 }
 
-function getDataForUpdateSession(order, isAutoCapture) {
+function getDataForUpdateSession(order, isAutoCapture, sessionOrderLinesHash) {
     var orderData = getSessionDataModel();
     var latestPI = getLatestPaymentInstrumentFromOrder(order);
     populateOrderData(orderData, order.getOrderNo(), order.getTotalGrossPrice().getValue(), order.currencyCode);
+    populateOrderlineItems(orderData, order.getProductLineItems());
+    populateShippingPrice(orderData, order.defaultShipment, order.getShippingTotalGrossPrice().getValue());
+    populateRoundingDiff(orderData, order.getTotalGrossPrice().getValue());
     populateCustomerAndAddresses(orderData, order.getCustomer(), order.getCustomerEmail(), order.getBillingAddress(), order.getDefaultShipment());
     populateConfiguration(orderData, isAutoCapture)
     populateTransactionInfo(orderData, order.orderToken, latestPI.custom.marketPayPlatform.value);
     populateCallbacks(orderData, order);
     orderData.isNativeFlow = isNativeFlow(order);
-    // Removing the order lines keeps the payload small for large baskets. They were sent when the session was created.
-    delete orderData.order.orderLines;
+    // Leaving out unchanged order lines keeps the payload small for large baskets.
+    if (getOrderLinesHash(orderData.order.orderLines) === sessionOrderLinesHash) {
+        delete orderData.order.orderLines;
+    }
 
     return orderData;
 }
@@ -484,6 +495,7 @@ function isAllowedAppReturnURL(url) {
 module.exports = {
     getFormattedDataForMarketPaySession: getFormattedDataForMarketPaySession,
     getDataForUpdateSession: getDataForUpdateSession,
+    getOrderLinesHash: getOrderLinesHash,
     getOnInitiatePaymentURL: getOnInitiatePaymentURL,
     getMarketPayMethodById: getMarketPayMethodById,
     isApplePayMethod: isApplePayMethod,

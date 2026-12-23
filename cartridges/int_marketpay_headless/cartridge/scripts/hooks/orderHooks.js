@@ -95,7 +95,7 @@ exports.afterPOST = function (order) {
 
         var marketPayToken = marketPayDataObj.custom.token;
         var marketPaySessionId = marketPayDataObj.custom.sessionID;
-        var data = marketPayDataHelper.getDataForUpdateSession(order, isAutoCapture);
+        var data = marketPayDataHelper.getDataForUpdateSession(order, isAutoCapture, JSON.parse(marketPayDataObj.custom.paymentMethods).orderLinesHash);
 
         marketPayService.updateSession(marketPayToken, marketPaySessionId, data);
 

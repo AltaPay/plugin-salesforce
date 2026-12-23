@@ -28,6 +28,7 @@ exports.createCheckoutSession = function () {
             marketPayDataObj.custom.sessionID = result.sessionId;
             marketPayDataObj.custom.customerID = customerId;
             marketPayDataObj.custom.token = result.token;
+            paymentMethods.orderLinesHash = marketPayDataHelper.getOrderLinesHash(requestData.order.orderLines);
             marketPayDataObj.custom.paymentMethods = JSON.stringify(paymentMethods);
         });        
         
