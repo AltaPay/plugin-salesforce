@@ -1,6 +1,14 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [3.1.0]
+
+### Added
+- Add support for Apple Pay (`MARKETPAY_APPLEPAY`). See the [Apple Pay setup](https://github.com/AltaPay/salesforce-headless-commerce-pwa#apple-pay) for the storefront steps.
+
+### Changed
+- Skip sending unchanged order lines in the session update to improve the response time.
+
 ## [3.0.1]
 
 ### Fixed
