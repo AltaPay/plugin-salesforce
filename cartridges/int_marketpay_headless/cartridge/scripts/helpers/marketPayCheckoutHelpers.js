@@ -41,7 +41,7 @@ function placeOrder(order, marketPayOrderXML) {
             return new Status(Status.ERROR);
         }
 
-        var txn = marketPayOrderXML.Body.Transactions.Transaction;
+        var txn = latestTxn;
 
         order.custom.marketPayTransactionId = txn.TransactionId.toString();
         order.custom.marketPayPaymentId = txn.PaymentId.toString();

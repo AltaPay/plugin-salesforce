@@ -61,9 +61,13 @@ function execute() {
                 Logger.error('MarketPay - marketPayNotificationProcessJob - Error processing notification for orderID: {0}. Error: {1}', orderID, e.message);
                 var isBlocked = order != null && !COHelpers.paymentCoversOrderTotal(order, latestTxn);
                 if (isBlocked) {
-                    Transaction.wrap(function () {
-                        order.addNote('MarketPay payment blocked', 'The payment does not cover the order total. Check if transaction ' + latestTxn.TransactionId.toString() + ' must be released or refunded.');
-                    });
+                    try {
+                        Transaction.wrap(function () {
+                            order.addNote('MarketPay payment blocked', 'The payment does not cover the order total. Check if transaction ' + latestTxn.TransactionId.toString() + ' must be released or refunded.');
+                        });
+                    } catch (noteError) {
+                        Logger.error('MarketPay - Could not add note to order {0}: {1}', orderID, noteError.message);
+                    }
                 }
                 setProcessed(notification, isBlocked, true, 'Error processing notification for orderID: ' + orderID + '. Error: ' + e.message);
                 hasFailure = true;
