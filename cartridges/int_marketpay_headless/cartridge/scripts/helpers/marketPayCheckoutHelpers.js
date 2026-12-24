@@ -147,6 +147,7 @@ module.exports = {
     handlePayments: handlePayments, 
     getOrder: getOrder, 
     placeOrder: placeOrder, 
-    processOrder: processOrder
+    processOrder: processOrder,
+    paymentCoversOrderTotal: paymentCoversOrderTotal
 };
 

@@ -39,6 +39,7 @@ function execute() {
             var notification = notifications.next();
             var orderID = notification.custom.shopOrderID;
             var orderStatus = notification.custom.status;
+            var order = null;
 
             try {
                 var orderXMLObject = new XML(notification.custom.webhookData);
@@ -46,7 +47,7 @@ function execute() {
                 var latestTxn = marketPayDataHelper.getLatestTransaction(transactions);
                 var orderToken = marketPayDataHelper.getOrderToken(latestTxn);
 
-                var order = COHelpers.getOrder(orderID, orderToken);
+                order = COHelpers.getOrder(orderID, orderToken);
 
                 if (order != null) {
                     COHelpers.processOrder(orderStatus, order, latestTxn, orderXMLObject);
@@ -58,7 +59,13 @@ function execute() {
                 }
             } catch (e) {
                 Logger.error('MarketPay - marketPayNotificationProcessJob - Error processing notification for orderID: {0}. Error: {1}', orderID, e.message);
-                setProcessed(notification, false, true, 'Error processing notification for orderID: ' + orderID + '. Error: ' + e.message);
+                var isBlocked = order != null && !COHelpers.paymentCoversOrderTotal(order, latestTxn);
+                if (isBlocked) {
+                    Transaction.wrap(function () {
+                        order.addNote('MarketPay payment blocked', 'The payment does not cover the order total. Check if transaction ' + latestTxn.TransactionId.toString() + ' must be released or refunded.');
+                    });
+                }
+                setProcessed(notification, isBlocked, true, 'Error processing notification for orderID: ' + orderID + '. Error: ' + e.message);
                 hasFailure = true;
             }
         }
