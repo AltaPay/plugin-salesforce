@@ -17,8 +17,8 @@ function getOrder(orderNo, orderToken) {
 }
 
 function paymentCoversOrderTotal(order, txn) {
-    var reservedAmount = parseFloat(txn.ReservedAmount.toString()) || 0;
-    var capturedAmount = parseFloat(txn.CapturedAmount.toString()) || 0;
+    const reservedAmount = parseFloat(txn.ReservedAmount.toString()) || 0;
+    const capturedAmount = parseFloat(txn.CapturedAmount.toString()) || 0;
     return txn.MerchantCurrencyAlpha.toString() === order.getCurrencyCode() &&
         Math.round(Math.max(reservedAmount, capturedAmount) * 100) >= Math.round(order.totalGrossPrice.value * 100);
 }
@@ -26,7 +26,7 @@ function paymentCoversOrderTotal(order, txn) {
 function placeOrder(order, marketPayOrderXML) {
     try {
         const marketPayDataHelper = require('*/cartridge/scripts/helpers/marketPayDataHelper');
-        var latestTxn = marketPayDataHelper.getLatestTransaction(marketPayOrderXML.Body.Transactions.Transaction);
+        const latestTxn = marketPayDataHelper.getLatestTransaction(marketPayOrderXML.Body.Transactions.Transaction);
         if (!paymentCoversOrderTotal(order, latestTxn)) {
             Logger.error('MarketPay - Order {0} not placed: the payment does not cover the order total {1} {2}. TransactionId: {3}',
                 order.orderNo, order.totalGrossPrice.value, order.getCurrencyCode(), latestTxn.TransactionId.toString());

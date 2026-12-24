@@ -73,23 +73,8 @@ exports.modifyGETResponse_v2 = function (basket, paymentMethodResultResponse) {
                     const marketPayData = {
                         paymentMethod: paymentMethod
                     };
-                    // Apple Pay starts in the browser, so it needs the session before the order exists
                     if (marketPayDataHelper.isApplePayMethod(method.id)) {
-                        marketPayData.token = marketPayDataObj.custom.token;
-                        marketPayData.sessionId = marketPayDataObj.custom.sessionID;
-                        const fullMethod = marketPayDataHelper.getMarketPayMethodById(marketPayDataObj.custom.paymentMethods, paymentMethod.id);
-                        const handlerData = fullMethod && fullMethod.jsMethodHandler ? fullMethod.jsMethodHandler.data : null;
-                        if (handlerData) {
-                            marketPayData.paymentMethod.jsMethodHandler = {
-                                identifier: fullMethod.jsMethodHandler.identifier,
-                                data: {
-                                    merchantIdentifier: handlerData.merchantIdentifier,
-                                    operatingCountry: handlerData.operatingCountry,
-                                    supportedNetworks: handlerData.supportedNetworks,
-                                    onInitiatePaymentUrl: handlerData.onInitiatePaymentUrl
-                                }
-                            };
-                        }
+                        addApplePayData(marketPayData, marketPayDataObj);
                     }
                     method.c_marketPay = marketPayData;
                     return true;
@@ -184,3 +169,27 @@ exports.afterPOST = function (basket, paymentInstrument) {
         }
     }
 };
+
+/**
+ * Apple Pay starts in the browser, so it needs the session before the order exists.
+ */
+function addApplePayData(marketPayData, marketPayDataObj) {
+    const marketPayDataHelper = require('*/cartridge/scripts/helpers/marketPayDataHelper');
+    const method = marketPayDataHelper.getMarketPayMethodById(marketPayDataObj.custom.paymentMethods, marketPayData.paymentMethod.id);
+    const handler = method ? method.jsMethodHandler : null;
+    const handlerData = handler ? handler.data : null;
+
+    marketPayData.token = marketPayDataObj.custom.token;
+    marketPayData.sessionId = marketPayDataObj.custom.sessionID;
+    if (handlerData) {
+        marketPayData.paymentMethod.jsMethodHandler = {
+            identifier: handler.identifier,
+            data: {
+                merchantIdentifier: handlerData.merchantIdentifier,
+                operatingCountry: handlerData.operatingCountry,
+                supportedNetworks: handlerData.supportedNetworks,
+                onInitiatePaymentUrl: handlerData.onInitiatePaymentUrl
+            }
+        };
+    }
+}

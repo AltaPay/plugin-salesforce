@@ -73,7 +73,7 @@ exports.paymentStatus = function () {
         }
 
         Transaction.wrap(function () {
-            var orderTransactionId = order.custom.marketPayTransactionId;
+            const orderTransactionId = order.custom.marketPayTransactionId;
             // Keep the transaction the order was placed with
             if (orderTransactionId && orderTransactionId !== transactionId && order.getStatus().value !== dw.order.Order.ORDER_STATUS_CREATED) {
                 return;

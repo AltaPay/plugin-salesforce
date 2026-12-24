@@ -39,12 +39,13 @@ function execute() {
             var notification = notifications.next();
             var orderID = notification.custom.shopOrderID;
             var orderStatus = notification.custom.status;
-            var order = null;
+            let order = null;
+            let latestTxn = null;
 
             try {
                 var orderXMLObject = new XML(notification.custom.webhookData);
                 var transactions = orderXMLObject.Body.Transactions.Transaction;
-                var latestTxn = marketPayDataHelper.getLatestTransaction(transactions);
+                latestTxn = marketPayDataHelper.getLatestTransaction(transactions);
                 var orderToken = marketPayDataHelper.getOrderToken(latestTxn);
 
                 order = COHelpers.getOrder(orderID, orderToken);
@@ -59,17 +60,7 @@ function execute() {
                 }
             } catch (e) {
                 Logger.error('MarketPay - marketPayNotificationProcessJob - Error processing notification for orderID: {0}. Error: {1}', orderID, e.message);
-                var isBlocked = order != null && !COHelpers.paymentCoversOrderTotal(order, latestTxn);
-                if (isBlocked) {
-                    try {
-                        Transaction.wrap(function () {
-                            order.addNote('MarketPay payment blocked', 'The payment does not cover the order total. Check if transaction ' + latestTxn.TransactionId.toString() + ' must be released or refunded.');
-                        });
-                    } catch (noteError) {
-                        Logger.error('MarketPay - Could not add note to order {0}: {1}', orderID, noteError.message);
-                    }
-                }
-                setProcessed(notification, isBlocked, true, 'Error processing notification for orderID: ' + orderID + '. Error: ' + e.message);
+                setProcessed(notification, noteBlockedPayment(order, latestTxn), true, 'Error processing notification for orderID: ' + orderID + '. Error: ' + e.message);
                 hasFailure = true;
             }
         }
@@ -78,6 +69,26 @@ function execute() {
     }
 
     return hasFailure ? new Status(Status.ERROR) : new Status(Status.OK);
+}
+
+/**
+ * Adds a note to the order if its payment does not cover the order total.
+ *
+ * @returns {boolean} whether the payment is blocked
+ */
+function noteBlockedPayment(order, latestTxn) {
+    if (order == null || COHelpers.paymentCoversOrderTotal(order, latestTxn)) {
+        return false;
+    }
+
+    try {
+        Transaction.wrap(function () {
+            order.addNote('MarketPay payment blocked', 'The payment does not cover the order total. Check if transaction ' + latestTxn.TransactionId.toString() + ' must be released or refunded.');
+        });
+    } catch (e) {
+        Logger.error('MarketPay - Could not add note to order {0}: {1}', order.orderNo, e.message);
+    }
+    return true;
 }
 
 module.exports = {
