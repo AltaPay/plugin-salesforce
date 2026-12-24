@@ -28,6 +28,7 @@ exports.createCheckoutSession = function () {
             marketPayDataObj.custom.sessionID = result.sessionId;
             marketPayDataObj.custom.customerID = customerId;
             marketPayDataObj.custom.token = result.token;
+            paymentMethods.orderLinesHash = marketPayDataHelper.getOrderLinesHash(requestData.order.orderLines);
             marketPayDataObj.custom.paymentMethods = JSON.stringify(paymentMethods);
         });        
         
@@ -72,6 +73,11 @@ exports.paymentStatus = function () {
         }
 
         Transaction.wrap(function () {
+            const orderTransactionId = order.custom.marketPayTransactionId;
+            // Keep the transaction the order was placed with
+            if (orderTransactionId && orderTransactionId !== transactionId && order.getStatus().value !== dw.order.Order.ORDER_STATUS_CREATED) {
+                return;
+            }
             order.custom.marketPayTransactionId = transactionId;
             order.custom.marketPayPaymentId = paymentId;
             order.custom.marketPayReservedAmount = reservedAmount;

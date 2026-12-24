@@ -171,6 +171,12 @@ function populateRoundingDiff(marketPayOrderData, totalAmount) {
     }
 }
 
+function getOrderLinesHash(orderLines) {
+    const MessageDigest = require('dw/crypto/MessageDigest');
+    const digest = new MessageDigest(MessageDigest.DIGEST_SHA_256);
+    return Encoding.toHex(digest.digestBytes(new Bytes(JSON.stringify(orderLines))));
+}
+
 function populateCustomerAndAddresses(marketPayOrderData, customer, customerEmail, billingAddress, defaultShipment) {
     var shippingAddress = defaultShipment ? defaultShipment.getShippingAddress() : null;
     if (!billingAddress) {
@@ -264,7 +270,7 @@ function getSessionDataModel() {
             transactionInfo: {
                 ecomPlatform: "Salesforce",
                 ecomPluginName: "int_marketpay_headless",
-                ecomPluginVersion: "3.0.1"
+                ecomPluginVersion: "3.1.0"
             }
         },
         callbacks: {
@@ -296,7 +302,7 @@ function getFormattedDataForMarketPaySession(basket) {
     return orderData;
 }
 
-function getDataForUpdateSession(order, isAutoCapture) {
+function getDataForUpdateSession(order, isAutoCapture, sessionOrderLinesHash) {
     var orderData = getSessionDataModel();
     var latestPI = getLatestPaymentInstrumentFromOrder(order);
     populateOrderData(orderData, order.getOrderNo(), order.getTotalGrossPrice().getValue(), order.currencyCode);
@@ -308,6 +314,10 @@ function getDataForUpdateSession(order, isAutoCapture) {
     populateTransactionInfo(orderData, order.orderToken, latestPI.custom.marketPayPlatform.value);
     populateCallbacks(orderData, order);
     orderData.isNativeFlow = isNativeFlow(order);
+    // Leaving out unchanged order lines keeps the payload small for large baskets.
+    if (getOrderLinesHash(orderData.order.orderLines) === sessionOrderLinesHash) {
+        delete orderData.order.orderLines;
+    }
 
     return orderData;
 }
@@ -327,6 +337,32 @@ function getOnInitiatePaymentURL(selectedPaymentMethod, marketPayPaymentMethods)
     }
 
     return null;
+}
+
+/**
+ * Finds a Checkout API payment method by id in the payment-methods JSON stored on MarketPayData.
+ *
+ * @param {string} marketPayPaymentMethods - JSON string of the Checkout API payment methods
+ * @param {string} methodId - Checkout API payment method id
+ * @returns {Object|null} the method object, or null if not found
+ */
+function getMarketPayMethodById(marketPayPaymentMethods, methodId) {
+    const parsed = JSON.parse(marketPayPaymentMethods || '{}');
+    const matches = (parsed.methods || []).filter(function (method) {
+        return method.id === methodId;
+    });
+
+    return matches[0] || null;
+}
+
+/**
+ * Whether the SFCC payment method is Apple Pay.
+ *
+ * @param {string} paymentMethodId - SFCC payment method id of the payment instrument
+ * @returns {boolean}
+ */
+function isApplePayMethod(paymentMethodId) {
+    return paymentMethodId === 'MARKETPAY_APPLEPAY';
 }
 
 function isAutoCapture(paymentMethodID) {
@@ -459,7 +495,10 @@ function isAllowedAppReturnURL(url) {
 module.exports = {
     getFormattedDataForMarketPaySession: getFormattedDataForMarketPaySession,
     getDataForUpdateSession: getDataForUpdateSession,
+    getOrderLinesHash: getOrderLinesHash,
     getOnInitiatePaymentURL: getOnInitiatePaymentURL,
+    getMarketPayMethodById: getMarketPayMethodById,
+    isApplePayMethod: isApplePayMethod,
     getBasicAuthHeader: getBasicAuthHeader,
     getTerminalMapping: getTerminalMapping,
     getMarketPayDataForTerminalName: getMarketPayDataForTerminalName,
